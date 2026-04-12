@@ -27,6 +27,7 @@ import dk.dtu.compute.se.pisd.roborally.model.Board;
 import dk.dtu.compute.se.pisd.roborally.model.Phase;
 import dk.dtu.compute.se.pisd.roborally.model.Space;
 import javafx.event.EventHandler;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
@@ -51,6 +52,8 @@ public class BoardView extends VBox implements ViewObserver {
     private Label statusLabel;
 
     private SpaceEventHandler spaceEventHandler;
+
+    private boolean winnerAnnounced = false;
 
     public BoardView(@NotNull GameController gameController) {
         board = gameController.board;
@@ -86,6 +89,14 @@ public class BoardView extends VBox implements ViewObserver {
         if (subject == board) {
             Phase phase = board.getPhase();
             statusLabel.setText(board.getStatusMessage());
+            if (phase == Phase.FINISHED && board.getWinner() != null && !winnerAnnounced) {
+                winnerAnnounced = true;
+                Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                alert.setTitle("Game Over");
+                alert.setHeaderText(board.getWinner().getName() + " has won this game!");
+                alert.setContentText("All checkpoints collected in order. Congratulations!");
+                alert.showAndWait();
+            }
         }
     }
 

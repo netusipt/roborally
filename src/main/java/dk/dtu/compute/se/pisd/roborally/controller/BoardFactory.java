@@ -59,17 +59,15 @@ public class BoardFactory {
         //     return it. In case the name is null, some default board should
         //     be returned (defensive programming).
 
-        Board board;
-        if (name == null) {
-            board = new Board(8,8, "<none>");
-        } else {
-            board = new Board(8,8, name);
+        if (name == null || !boardNames.contains(name)) {
+            name = "default";
         }
+        Board board = new Board(8, 8, name);
 
         switch (name) {
             case "default":
                 // add some walls, actions and checkpoints to some spaces
-                Space space = board.getSpace(0,0);
+                Space space = board.getSpace(2,0);
                 space.getWalls().add(Heading.SOUTH);
                 ConveyorBelt action  = new ConveyorBelt();
                 action.setHeading(Heading.EAST);
@@ -78,13 +76,13 @@ public class BoardFactory {
                 space = board.getSpace(1,0);
                 space.getWalls().add(Heading.NORTH);
                 action = new ConveyorBelt();
-                action.setHeading(Heading.WEST);
+                action.setHeading(Heading.EAST);
                 space.getActions().add(action);
 
-                space = board.getSpace(1,1);
+                space = board.getSpace(1,2);
                 space.getWalls().add(Heading.WEST);
                 action  = new ConveyorBelt();
-                action.setHeading(Heading.NORTH);
+                action.setHeading(Heading.SOUTH);
                 space.getActions().add(action);
 
                 space = board.getSpace(3,3);
@@ -93,8 +91,14 @@ public class BoardFactory {
 
                 Checkpoint newAction;
                 space = board.getSpace(5,5);
-                newAction = new Checkpoint(2);
+                newAction = new Checkpoint(1);
                 space.getActions().add(newAction);
+
+                Checkpoint checkpoint2;
+                space = board.getSpace(2,5);
+                checkpoint2 = new Checkpoint(2);
+                checkpoint2.setLast(true);
+                space.getActions().add(checkpoint2);
                 break;
             case "hard":
                 space = board.getSpace(5,5);
@@ -107,6 +111,14 @@ public class BoardFactory {
                 action  = new ConveyorBelt();
                 action.setHeading(Heading.WEST);
                 space.getActions().add(action);
+
+                space = board.getSpace(7,0);
+                space.getActions().add(new Checkpoint(1));
+
+                space = board.getSpace(0,7);
+                Checkpoint hardLast = new Checkpoint(2);
+                hardLast.setLast(true);
+                space.getActions().add(hardLast);
                 break;
         }
 

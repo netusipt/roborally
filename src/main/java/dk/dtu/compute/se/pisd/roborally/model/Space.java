@@ -27,6 +27,8 @@ import dk.dtu.compute.se.pisd.roborally.controller.FieldAction;
 import java.util.ArrayList;
 import java.util.List;
 
+import static dk.dtu.compute.se.pisd.roborally.model.Heading.SOUTH;
+
 /**
  * ...
  *
@@ -107,6 +109,10 @@ public class Space extends Subject {
         // also need to update when some player attributes change, the player can
         // notify the space of these changes by calling this method.
         notifyChange();
+    }
+
+    public boolean wallInDirection(Heading direction) {
+        return !this.getWalls().stream().filter((e) -> e == direction).toList().isEmpty();
     }
 
 }

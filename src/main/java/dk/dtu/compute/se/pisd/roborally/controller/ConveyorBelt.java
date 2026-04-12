@@ -22,6 +22,7 @@
 package dk.dtu.compute.se.pisd.roborally.controller;
 
 import dk.dtu.compute.se.pisd.roborally.model.Heading;
+import dk.dtu.compute.se.pisd.roborally.model.Player;
 import dk.dtu.compute.se.pisd.roborally.model.Space;
 import org.jetbrains.annotations.NotNull;
 
@@ -52,10 +53,26 @@ public class ConveyorBelt extends FieldAction {
      */
     @Override
     public boolean doAction(@NotNull GameController gameController, @NotNull Space space) {
-        // TODO A6d: needs to be implemented
+        // TODO DONE A6d: needs to be implemented
         // ...
 
-        return false;
+        Player player = space.getPlayer();
+        if (player == null) {
+            return false;
+        }
+        Space target = space.board.getNeighbour(space, this.heading);
+        if (target == null) {
+            // belt blocked by wall or board edge — nothing happens
+            return false;
+        }
+        if (target.getPlayer() != null) {
+            // push the blocking robot one step further along the belt's heading
+            if (!gameController.pushRobot(target.getPlayer(), this.heading)) {
+                return false;
+            }
+        }
+        player.setSpace(target);
+        return true;
     }
 
 }

@@ -27,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
+import static dk.dtu.compute.se.pisd.roborally.model.Heading.*;
 import static dk.dtu.compute.se.pisd.roborally.model.Phase.INITIALISATION;
 
 /**
@@ -64,6 +65,8 @@ public class Board extends Subject {
     //     this move counter at an appropriate place in this class.
     private int moveCounter;
 
+    private Player winner;
+
     public Board(int width, int height, @NotNull String boardName) {
         this.boardName = boardName;
         this.width = width;
@@ -97,8 +100,7 @@ public class Board extends Subject {
     }
 
     public Space getSpace(int x, int y) {
-        if (x >= 0 && x < width &&
-                y >= 0 && y < height) {
+        if (x >= 0 && x < width && y >= 0 && y < height) {
             return spaces[x][y];
         } else {
             return null;
@@ -187,27 +189,34 @@ public class Board extends Subject {
      * @return the space in the given direction; null if there is no (reachable) neighbour
      */
     public Space getNeighbour(@NotNull Space space, @NotNull Heading heading) {
-        // TODO A6c: This implementation needs to be adjusted so that walls on
+        // TODO DONE A6c: This implementation needs to be adjusted so that walls on
         //          spaces (and maybe other obstacles) are taken into account
         //          (see above JavaDoc comment for this method).
         int x = space.x;
         int y = space.y;
+
+        Space nextSpace = null;
+
         switch (heading) {
             case SOUTH:
-                y = (y + 1) % height;
+                y = (y + 1) % this.height;
                 break;
             case WEST:
-                x = (x + width - 1) % width;
+                x = x != 0 ? (x - 1) : this.width - 1;
                 break;
             case NORTH:
-                y = (y + height - 1) % height;
+                y = y != 0 ? (y - 1) : this.height - 1;
                 break;
             case EAST:
-                x = (x + 1) % width;
+                x = (x + 1) % this.width;
                 break;
         }
 
-        return getSpace(x, y);
+        nextSpace = getSpace(x, y);
+        if(nextSpace == null || space.wallInDirection(heading) || nextSpace.wallInDirection(heading.opposite())) {
+            return null;
+        }
+        return nextSpace;
     }
 
     public String getStatusMessage() {
@@ -216,10 +225,13 @@ public class Board extends Subject {
         // status of the game
 
         // TODO DONE A6a: add the move count to the status message of the board
-        // TODO A6c: changed the status so that it shows the phase, the current player, and the current register
+        // TODO DONE A6c: changed the status so that it shows the phase, the current player, and the current register
         //     and you can remove the move count status message message and the corresponding counter again
-        // TODO A6e: add something to the status message, when a player has won the game
-        return "Player = " + getCurrentPlayer().getName() + "MoveCounter = " + this.moveCounter;
+        // TODO DONE A6e: add something to the status message, when a player has won the game
+        if (phase == Phase.FINISHED && winner != null) {
+            return "Phase = " + phase + ", " + winner.getName() + " has won this game!";
+        }
+        return "Phase =" + phase + ", Player = " + getCurrentPlayer().getName() + ", MoveCounter = " + this.moveCounter;
     }
 
     public int getMoveCounter() {
@@ -228,5 +240,18 @@ public class Board extends Subject {
 
     public void setMoveCounter(int moveCounter) {
         this.moveCounter = moveCounter;
+        notifyChange();
     }
+
+    public Player getWinner() {
+        return winner;
+    }
+
+    public void setWinner(Player winner) {
+        if (this.winner != winner) {
+            this.winner = winner;
+            notifyChange();
+        }
+    }
+
 }

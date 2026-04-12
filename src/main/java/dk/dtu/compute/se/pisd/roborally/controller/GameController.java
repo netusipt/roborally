@@ -148,9 +148,9 @@ public class GameController {
     }
 
     // XXX A6c
-    // TODO A6d: add the execution of the field actions at the right
+    // TODO DONE A6d: add the execution of the field actions at the right
     //      place in this method
-    // TODO A6e: implement the execution af an interactive card to
+    // TODO DONE A6e: implement the execution af an interactive card to
     //     this method (e.g. by switching to the PLAYER_INTERACTION phase
     //     at the right point)
     private void executeNextStep() {
@@ -161,21 +161,27 @@ public class GameController {
                 CommandCard card = currentPlayer.getProgramField(step).getCard();
                 if (card != null) {
                     Command command = card.command;
-                    executeCommand(currentPlayer, command);
-                }
-                int nextPlayerNumber = board.getPlayerNumber(currentPlayer) + 1;
-                if (nextPlayerNumber < board.getPlayersNumber()) {
-                    board.setCurrentPlayer(board.getPlayer(nextPlayerNumber));
-                } else {
-                    step++;
-                    if (step < Player.NO_REGISTERS) {
-                        makeProgramFieldsVisible(step);
-                        board.setStep(step);
-                        board.setCurrentPlayer(board.getPlayer(0));
-                    } else {
-                        startProgrammingPhase();
+
+                    if (command.isInteractive()) {
+                        board.setPhase(Phase.PLAYER_INTERACTION);
+                        return;
                     }
+
+                    executeCommand(currentPlayer, command);
+
+
+
+                    boolean spaceChanged;
+                    do {
+                        spaceChanged = false;
+                        for (FieldAction action : currentPlayer.getSpace().getActions()) {
+                            spaceChanged = spaceChanged || action.doAction(this, currentPlayer.getSpace());
+                        }
+                    } while(spaceChanged);
+
+
                 }
+                advanceToNextPlayerOrStep(currentPlayer, step);
             } else {
                 // this should not happen
                 assert false;
@@ -186,6 +192,48 @@ public class GameController {
         }
     }
 
+    private void advanceToNextPlayerOrStep(Player currentPlayer, int step) {
+        int nextPlayerNumber = board.getPlayerNumber(currentPlayer) + 1;
+        if (nextPlayerNumber < board.getPlayersNumber()) {
+            board.setCurrentPlayer(board.getPlayer(nextPlayerNumber));
+        } else {
+            step++;
+            if (step < Player.NO_REGISTERS) {
+                makeProgramFieldsVisible(step);
+                board.setStep(step);
+                board.setCurrentPlayer(board.getPlayer(0));
+            } else {
+                startProgrammingPhase();
+            }
+        }
+    }
+
+    public void executeCommandOptionAndContinue(@NotNull Command option) {
+        Player currentPlayer = board.getCurrentPlayer();
+        if (currentPlayer != null && board.getPhase() == Phase.PLAYER_INTERACTION) {
+            board.setPhase(Phase.ACTIVATION);
+            executeCommand(currentPlayer, option);
+
+            boolean spaceChanged;
+            do {
+                spaceChanged = false;
+                for (FieldAction action : currentPlayer.getSpace().getActions()) {
+                    spaceChanged = spaceChanged || action.doAction(this, currentPlayer.getSpace());
+                }
+            } while (spaceChanged);
+
+            advanceToNextPlayerOrStep(currentPlayer, board.getStep());
+
+            if (!board.isStepMode()) {
+                continuePrograms();
+            }
+        }
+    }
+
+    private void executeActions() {
+
+    }
+
     // XXX A6c
     private void executeCommand(@NotNull Player player, Command command) {
         if (player != null && player.board == board && command != null) {
@@ -194,47 +242,107 @@ public class GameController {
             //     (this concerns the way cards are modelled as well as the way they are executed).
 
             switch (command) {
-                case FORWARD:
-                    this.moveForward(player);
-                    break;
-                case RIGHT:
-                    this.turnRight(player);
-                    break;
-                case LEFT:
-                    this.turnLeft(player);
-                    break;
-                case FAST_FORWARD:
-                    this.fastForward(player);
-                    break;
-                // TODO A6c: add the cases for the new commands BACK and UTURN to
+                case FORWARD -> this.moveForward(player);
+                case RIGHT -> this.turnRight(player);
+                case LEFT -> this.turnLeft(player);
+                case FAST_FORWARD -> this.fastForward(player);
+                // TODO DONE A6c: add the cases for the new commands BACK and UTURN to
                 //     this case statement.
-                default:
-                    // DO NOTHING (for now)//
+                case BACK -> this.back(player);
+                case UTURN -> this.uTurn(player);
             }
         }
     }
 
-    // TODO A6c: implement this method
+    // TODO DONE A6c: implement this method
+    // TODO DONE A6d: support pushing a chain of robots; abort the whole move
+    //      if the last robot in the chain is blocked by a wall or the edge.
     public void moveForward(@NotNull Player player) {
-
+        if (player.board != board) {
+            return;
+        }
+        Space currentSpace = player.getSpace();
+        if (currentSpace == null) {
+            return;
+        }
+        Heading heading = player.getHeading();
+        Space newSpace = board.getNeighbour(currentSpace, heading);
+        if (newSpace == null) {
+            return;
+        }
+        try {
+            moveToSpace(player, newSpace, heading);
+        } catch (ImpossibleMoveException e) {
+            // chain of robots is blocked; the whole move is cancelled
+        }
     }
 
-    // TODO A6c: implement this method
+    /**
+     * Recursively pushes any robot on {@code space} one step in
+     * {@code heading}, then places {@code player} on {@code space}.
+     * Throws {@link ImpossibleMoveException} if the chain of robots
+     * cannot be shifted.
+     */
+    private void moveToSpace(@NotNull Player player, @NotNull Space space, @NotNull Heading heading) throws ImpossibleMoveException {
+        Player other = space.getPlayer();
+        if (other != null) {
+            Space target = board.getNeighbour(space, heading);
+            if (target == null) {
+                throw new ImpossibleMoveException();
+            }
+            moveToSpace(other, target, heading);
+        }
+        player.setSpace(space);
+    }
+
+    /**
+     * Attempts to push {@code player} one step in {@code heading}, recursively
+     * pushing any robot already standing on the destination. Returns true if
+     * the push succeeded, false if it was blocked by a wall or the board edge.
+     */
+    public boolean pushRobot(@NotNull Player player, @NotNull Heading heading) {
+        Space from = player.getSpace();
+        if (from == null || player.board != board) {
+            return false;
+        }
+        Space target = board.getNeighbour(from, heading);
+        if (target == null) {
+            return false;
+        }
+        try {
+            moveToSpace(player, target, heading);
+            return true;
+        } catch (ImpossibleMoveException e) {
+            return false;
+        }
+    }
+
+    // TODO DONE A6c: implement this method
     public void fastForward(@NotNull Player player) {
-
+        this.moveForward(player);
+        this.moveForward(player);
     }
 
-    // TODO A6c: implement this method
+    // TODO DONE A6c: implement this method
     public void turnRight(@NotNull Player player) {
-
+        player.setHeading(player.getHeading().next());
     }
 
-    // TODO A6c: implement this method
+    // TODO DONE A6c: implement this method
     public void turnLeft(@NotNull Player player) {
-
+        player.setHeading(player.getHeading().prev());
     }
 
     // TODO A6c: Add two methods for the new commands BACK and UTURN here.
+    public void back(@NotNull Player player) {
+        this.uTurn(player);
+        this.moveForward(player);
+        this.uTurn(player);
+    }
+
+    public void uTurn(@NotNull Player player) {
+        player.setHeading(player.getHeading().opposite());
+    }
 
     /**
      * A method called when no corresponding controller operation is implemented yet.

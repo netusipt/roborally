@@ -48,12 +48,15 @@ public class Player extends Subject {
     private CommandCardField[] program;
     private CommandCardField[] cards;
 
+    private int numOfCheckpoints;
+
     public Player(@NotNull Board board, String color, @NotNull String name) {
         this.board = board;
         this.name = name;
         this.color = color;
 
         this.space = null;
+        this.numOfCheckpoints = 0;
 
         program = new CommandCardField[NO_REGISTERS];
         for (int i = 0; i < program.length; i++) {
@@ -133,4 +136,12 @@ public class Player extends Subject {
         return cards[i];
     }
 
+    public int getNumOfCheckpoints() {
+        return numOfCheckpoints;
+    }
+
+    public void setNumOfCheckpoints(int numOfCheckpoints) {
+        this.numOfCheckpoints = numOfCheckpoints;
+        notifyChange();
+    }
 }

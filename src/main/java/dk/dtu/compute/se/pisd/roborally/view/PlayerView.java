@@ -23,6 +23,8 @@ package dk.dtu.compute.se.pisd.roborally.view;
 
 import dk.dtu.compute.se.pisd.designpatterns.observer.Subject;
 import dk.dtu.compute.se.pisd.roborally.controller.GameController;
+import dk.dtu.compute.se.pisd.roborally.model.Command;
+import dk.dtu.compute.se.pisd.roborally.model.CommandCard;
 import dk.dtu.compute.se.pisd.roborally.model.CommandCardField;
 import dk.dtu.compute.se.pisd.roborally.model.Phase;
 import dk.dtu.compute.se.pisd.roborally.model.Player;
@@ -62,6 +64,8 @@ public class PlayerView extends Tab implements ViewObserver {
 
     private VBox playerInteractionPanel;
 
+    private Label checkpointsLabel;
+
     private GameController gameController;
 
     public PlayerView(@NotNull GameController gameController, @NotNull Player player) {
@@ -92,17 +96,17 @@ public class PlayerView extends Tab implements ViewObserver {
         //       players, but on the PlayersView (view for all players). This should be
         //       refactored.
 
-        // TODO A6c: the following buttons should be associated with the proper methods
+        // TODO DONE A6c: the following buttons should be associated with the proper methods
         //          in the game controller
 
         finishButton = new Button("Finish Programming");
-        finishButton.setOnAction( e -> gameController.notImplemented());
+        finishButton.setOnAction( e -> gameController.finishProgrammingPhase());
 
         executeButton = new Button("Execute Program");
-        executeButton.setOnAction( e-> gameController.notImplemented());
+        executeButton.setOnAction( e-> gameController.executePrograms());
 
         stepButton = new Button("Execute Current Register");
-        stepButton.setOnAction( e-> gameController.notImplemented());
+        stepButton.setOnAction( e-> gameController.executeStep());
 
         buttonPanel = new VBox(finishButton, executeButton, stepButton);
         buttonPanel.setAlignment(Pos.CENTER_LEFT);
@@ -130,20 +134,29 @@ public class PlayerView extends Tab implements ViewObserver {
         top.getChildren().add(cardsLabel);
         top.getChildren().add(cardsPane);
 
-        // TODO A6d: a label for the status of this player could be added here
+        // TODO DONE A6d: a label for the status of this player could be added here
         //     for showing the number of achieved checkpoints (etc).
+        checkpointsLabel = new Label("Achieved Checkpoints: " + this.player.getNumOfCheckpoints());
+        top.getChildren().add(checkpointsLabel);
 
         if (player.board != null) {
             player.board.attach(this);
             update(player.board);
         }
+        player.attach(this);
+        update(player);
     }
 
     @Override
     public void updateView(Subject subject) {
+        if (subject == player) {
+            checkpointsLabel.setText("Achieved Checkpoints: " + player.getNumOfCheckpoints());
+            return;
+        }
         if (subject == player.board) {
             // TODO A6d: update the status label for this player (showing the number
             //     of achieved checkpoints)
+            checkpointsLabel.setText("Achieved Checkpoints: " + player.getNumOfCheckpoints());
             for (int i = 0; i < Player.NO_REGISTERS; i++) {
                 CardFieldView cardFieldView = programCardViews[i];
                 if (cardFieldView != null) {
@@ -206,19 +219,19 @@ public class PlayerView extends Tab implements ViewObserver {
                 playerInteractionPanel.getChildren().clear();
 
                 if (player.board.getCurrentPlayer() == player) {
-                    // TODO A6e: these buttons should be shown only when there is
+                    // TODO DONE A6e: these buttons should be shown only when there is
                     //      an interactive command card, and the buttons should represent
                     //      the player's choices of the interactive command card. The
                     //      following is just a mockup showing two options
-                    Button optionButton = new Button("Option1");
-                    optionButton.setOnAction( e -> gameController.notImplemented());
-                    optionButton.setDisable(false);
-                    playerInteractionPanel.getChildren().add(optionButton);
-
-                    optionButton = new Button("Option 2");
-                    optionButton.setOnAction( e -> gameController.notImplemented());
-                    optionButton.setDisable(false);
-                    playerInteractionPanel.getChildren().add(optionButton);
+                    CommandCard currentCard = player.getProgramField(player.board.getStep()).getCard();
+                    if (currentCard != null && currentCard.command.isInteractive()) {
+                        for (Command option : currentCard.command.getOptions()) {
+                            Button optionButton = new Button(option.displayName);
+                            optionButton.setOnAction(e -> gameController.executeCommandOptionAndContinue(option));
+                            optionButton.setDisable(false);
+                            playerInteractionPanel.getChildren().add(optionButton);
+                        }
+                    }
                 }
             }
         }
