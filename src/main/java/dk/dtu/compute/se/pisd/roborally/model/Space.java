@@ -111,6 +111,12 @@ public class Space extends Subject {
         notifyChange();
     }
 
+    /**
+     * Reports whether this space has a wall on the given side.
+     *
+     * @param direction the side of the space to check
+     * @return {@code true} if this space has a wall on that side
+     */
     public boolean wallInDirection(Heading direction) {
         return !this.getWalls().stream().filter((e) -> e == direction).toList().isEmpty();
     }

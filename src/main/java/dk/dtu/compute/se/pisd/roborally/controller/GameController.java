@@ -67,6 +67,11 @@ public class GameController {
 
     }
 
+    /**
+     * Starts a new programming phase: clears every player's program registers,
+     * deals fresh command cards to each player, sets the phase to
+     * {@link Phase#PROGRAMMING}, and resets the current player and register.
+     */
     // XXX A6c
     public void startProgrammingPhase() {
         board.setPhase(Phase.PROGRAMMING);
@@ -97,6 +102,11 @@ public class GameController {
         return new CommandCard(commands[random]);
     }
 
+    /**
+     * Ends the programming phase and enters the activation phase. All program
+     * fields except the first register are hidden; execution starts at
+     * register 0 with the first player.
+     */
     // XXX A6c
     public void finishProgrammingPhase() {
         makeProgramFieldsInvisible();
@@ -128,12 +138,19 @@ public class GameController {
         }
     }
 
+    /**
+     * Runs the whole activation phase through to the end (or until an
+     * interactive card suspends execution).
+     */
     // XXX A6c
     public void executePrograms() {
         board.setStepMode(false);
         continuePrograms();
     }
 
+    /**
+     * Executes a single step (one register for one player) and then pauses.
+     */
     // XXX A6c
     public void executeStep() {
         board.setStepMode(true);
@@ -169,17 +186,6 @@ public class GameController {
 
                     executeCommand(currentPlayer, command);
 
-
-
-                    boolean spaceChanged;
-                    do {
-                        spaceChanged = false;
-                        for (FieldAction action : currentPlayer.getSpace().getActions()) {
-                            spaceChanged = spaceChanged || action.doAction(this, currentPlayer.getSpace());
-                        }
-                    } while(spaceChanged);
-
-
                 }
                 advanceToNextPlayerOrStep(currentPlayer, step);
             } else {
@@ -192,11 +198,24 @@ public class GameController {
         }
     }
 
+    /**
+     * Advances the turn to the next player for the current register. If the
+     * current player is the last one, runs every field action on the board
+     * once (end-of-register activation) and then either advances to the next
+     * register or starts a fresh programming phase if all registers are done.
+     *
+     * @param currentPlayer the player who just finished their card
+     * @param step the current register index
+     */
     private void advanceToNextPlayerOrStep(Player currentPlayer, int step) {
         int nextPlayerNumber = board.getPlayerNumber(currentPlayer) + 1;
         if (nextPlayerNumber < board.getPlayersNumber()) {
             board.setCurrentPlayer(board.getPlayer(nextPlayerNumber));
         } else {
+            // End of register: every player has played their card (or skipped
+            // if empty). Activate all board elements once, per RoboRally rules.
+            runFieldActionsForAllPlayers();
+
             step++;
             if (step < Player.NO_REGISTERS) {
                 makeProgramFieldsVisible(step);
@@ -208,19 +227,19 @@ public class GameController {
         }
     }
 
+    /**
+     * Resumes execution after the user has picked one option of an
+     * interactive command card. The selected option is executed on the
+     * current player, the turn advances normally, and the activation loop
+     * continues unless we are in step mode.
+     *
+     * @param option the command chosen by the player in the interaction
+     */
     public void executeCommandOptionAndContinue(@NotNull Command option) {
         Player currentPlayer = board.getCurrentPlayer();
         if (currentPlayer != null && board.getPhase() == Phase.PLAYER_INTERACTION) {
             board.setPhase(Phase.ACTIVATION);
             executeCommand(currentPlayer, option);
-
-            boolean spaceChanged;
-            do {
-                spaceChanged = false;
-                for (FieldAction action : currentPlayer.getSpace().getActions()) {
-                    spaceChanged = spaceChanged || action.doAction(this, currentPlayer.getSpace());
-                }
-            } while (spaceChanged);
 
             advanceToNextPlayerOrStep(currentPlayer, board.getStep());
 
@@ -232,6 +251,23 @@ public class GameController {
 
     private void executeActions() {
 
+    }
+
+    /**
+     * Activates field actions for each player's current space exactly once
+     * per register (RoboRally rule: "board elements activate at the end of
+     * each register"). Firing once guarantees termination even when
+     * conveyor belts form a loop (e.g. a whirlpool).
+     */
+    private void runFieldActionsForAllPlayers() {
+        for (int i = 0; i < board.getPlayersNumber(); i++) {
+            Player p = board.getPlayer(i);
+            if (p == null || p.getSpace() == null) continue;
+            Space space = p.getSpace();
+            for (FieldAction action : new java.util.ArrayList<>(space.getActions())) {
+                action.doAction(this, space);
+            }
+        }
     }
 
     // XXX A6c
@@ -254,6 +290,15 @@ public class GameController {
         }
     }
 
+    /**
+     * Moves the given player one space forward in their current heading.
+     * Walls on either side of the move are respected (the move is cancelled
+     * if blocked). If another robot occupies the destination, the whole chain
+     * of robots is pushed one space; if the last robot in the chain cannot
+     * be pushed, the entire move is cancelled.
+     *
+     * @param player the player to move forward
+     */
     // TODO DONE A6c: implement this method
     // TODO DONE A6d: support pushing a chain of robots; abort the whole move
     //      if the last robot in the chain is blocked by a wall or the edge.
@@ -317,22 +362,44 @@ public class GameController {
         }
     }
 
+    /**
+     * Moves the given player forward twice in a row. Each step independently
+     * respects walls and pushes robots as described in {@link #moveForward}.
+     *
+     * @param player the player to move
+     */
     // TODO DONE A6c: implement this method
     public void fastForward(@NotNull Player player) {
         this.moveForward(player);
         this.moveForward(player);
     }
 
+    /**
+     * Rotates the player 90° clockwise.
+     *
+     * @param player the player to turn
+     */
     // TODO DONE A6c: implement this method
     public void turnRight(@NotNull Player player) {
         player.setHeading(player.getHeading().next());
     }
 
+    /**
+     * Rotates the player 90° counter-clockwise.
+     *
+     * @param player the player to turn
+     */
     // TODO DONE A6c: implement this method
     public void turnLeft(@NotNull Player player) {
         player.setHeading(player.getHeading().prev());
     }
 
+    /**
+     * Moves the player one space backward without changing their heading,
+     * implemented as U-turn, forward, U-turn.
+     *
+     * @param player the player to move backward
+     */
     // TODO A6c: Add two methods for the new commands BACK and UTURN here.
     public void back(@NotNull Player player) {
         this.uTurn(player);
@@ -340,6 +407,11 @@ public class GameController {
         this.uTurn(player);
     }
 
+    /**
+     * Reverses the player's heading by 180°.
+     *
+     * @param player the player to turn around
+     */
     public void uTurn(@NotNull Player player) {
         player.setHeading(player.getHeading().opposite());
     }

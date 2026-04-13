@@ -49,7 +49,13 @@ public class ConveyorBelt extends FieldAction {
     }
 
     /**
-     * Implementation of the action of a conveyor belt. Needs to be implemented for A3.
+     * Carries a robot on {@code space} one step in the belt's heading. If the
+     * target is blocked by a wall or the board edge the action is skipped. If
+     * another robot is standing on the target space, it is pushed further
+     * along the belt's heading (recursively); if that push is blocked the
+     * belt does not fire.
+     *
+     * @return {@code true} if a robot was moved, {@code false} otherwise
      */
     @Override
     public boolean doAction(@NotNull GameController gameController, @NotNull Space space) {

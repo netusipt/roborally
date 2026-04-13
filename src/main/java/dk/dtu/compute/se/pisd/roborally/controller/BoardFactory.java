@@ -30,6 +30,7 @@ public class BoardFactory {
         this.boardNames = new ArrayList<>();
 
         this.boardNames.add("default");
+        this.boardNames.add("whirlpool");
         this.boardNames.add("hard");
     }
 
@@ -48,9 +49,10 @@ public class BoardFactory {
 
     /**
      * Creates a new board of given name of a board, which indicates
-     * which type of board should be created. For now the name is ignored.
+     * which type of board should be created. If the name is null or
+     * unknown, the default board is returned.
      *
-     * @param name the given name board
+     * @param name the given name of the board
      * @return the new board corresponding to that name
      */
     public Board createBoard(String name) {
@@ -65,68 +67,135 @@ public class BoardFactory {
         Board board = new Board(8, 8, name);
 
         switch (name) {
-            case "default":
-                // add some walls, actions and checkpoints to some spaces
-                Space space = board.getSpace(2,0);
-                space.getWalls().add(Heading.SOUTH);
-                ConveyorBelt action  = new ConveyorBelt();
-                action.setHeading(Heading.EAST);
-                space.getActions().add(action);
-
-                space = board.getSpace(1,0);
-                space.getWalls().add(Heading.NORTH);
-                action = new ConveyorBelt();
-                action.setHeading(Heading.EAST);
-                space.getActions().add(action);
-
-                space = board.getSpace(1,2);
-                space.getWalls().add(Heading.WEST);
-                action  = new ConveyorBelt();
-                action.setHeading(Heading.SOUTH);
-                space.getActions().add(action);
-
-                space = board.getSpace(3,3);
-                space.getWalls().add(Heading.EAST);
-
-
-                Checkpoint newAction;
-                space = board.getSpace(5,5);
-                newAction = new Checkpoint(1);
-                space.getActions().add(newAction);
-
-                Checkpoint checkpoint2;
-                space = board.getSpace(2,5);
-                checkpoint2 = new Checkpoint(2);
-                checkpoint2.setLast(true);
-                space.getActions().add(checkpoint2);
-                break;
-            case "hard":
-                space = board.getSpace(5,5);
-                space.getWalls().add(Heading.SOUTH);
-                action  = new ConveyorBelt();
-                action.setHeading(Heading.WEST);
-                space.getActions().add(action);
-
-                space = board.getSpace(6,5);
-                action  = new ConveyorBelt();
-                action.setHeading(Heading.WEST);
-                space.getActions().add(action);
-
-                space = board.getSpace(7,0);
-                space.getActions().add(new Checkpoint(1));
-
-                space = board.getSpace(0,7);
-                Checkpoint hardLast = new Checkpoint(2);
-                hardLast.setLast(true);
-                space.getActions().add(hardLast);
-                break;
+            case "default" -> buildDefaultBoard(board);
+            case "whirlpool" -> buildWhirlpoolBoard(board);
+            case "hard" -> buildHardBoard(board);
         }
 
-
-
-
-
         return board;
+    }
+
+    /**
+     * Introductory board. Three checkpoints on a clockwise route around
+     * the perimeter, a southbound conveyor belt helps on the right side,
+     * and two walls create a small obstacle in the middle.
+     */
+    private void buildDefaultBoard(Board board) {
+        // Obstacle walls near the centre
+        wall(board, 3, 3, Heading.NORTH);
+        wall(board, 4, 3, Heading.NORTH);
+        wall(board, 3, 3, Heading.WEST);
+
+        // Helper belt chain going SOUTH along column 6 (y = 2..5)
+        belt(board, 6, 2, Heading.SOUTH);
+        belt(board, 6, 3, Heading.SOUTH);
+        belt(board, 6, 4, Heading.SOUTH);
+        belt(board, 6, 5, Heading.SOUTH);
+
+        // Short belt going WEST on the bottom row
+        belt(board, 4, 7, Heading.WEST);
+        belt(board, 3, 7, Heading.WEST);
+
+        // Checkpoints (clockwise)
+        checkpoint(board, 7, 2, 1, false);
+        checkpoint(board, 7, 6, 2, false);
+        checkpoint(board, 0, 7, 3, true);
+    }
+
+    /**
+     * A more challenging board built around a 2x2 clockwise conveyor belt
+     * whirlpool in the middle. Enter it at your own risk — you can get
+     * carried for a whole rotation. Four checkpoints in the corners.
+     */
+    private void buildWhirlpoolBoard(Board board) {
+        // 2x2 clockwise whirlpool around spaces (3,3), (4,3), (4,4), (3,4)
+        belt(board, 3, 3, Heading.EAST);
+        belt(board, 4, 3, Heading.SOUTH);
+        belt(board, 4, 4, Heading.WEST);
+        belt(board, 3, 4, Heading.NORTH);
+
+        // Walls making the whirlpool partially "sticky" — belts on the edge
+        // have a wall on the far side so you cannot be ejected outward
+        wall(board, 3, 3, Heading.NORTH);
+        wall(board, 4, 4, Heading.SOUTH);
+
+        // A couple of entry belts that feed the whirlpool
+        belt(board, 2, 3, Heading.EAST);
+        belt(board, 5, 4, Heading.WEST);
+
+        // Scattered obstacles
+        wall(board, 1, 6, Heading.SOUTH);
+        wall(board, 6, 1, Heading.NORTH);
+        wall(board, 2, 0, Heading.EAST);
+
+        // Checkpoints in three corners
+        checkpoint(board, 7, 0, 1, false);
+        checkpoint(board, 7, 7, 2, false);
+        checkpoint(board, 0, 7, 3, false);
+        checkpoint(board, 0, 4, 4, true);
+    }
+
+    /**
+     * A dense, maze-like board. Corridors formed by walls force careful
+     * routing, and a fast eastbound belt shortcuts across the top.
+     */
+    private void buildHardBoard(Board board) {
+        // Eastbound express belt along row 0 (skipping spawn at (0,0))
+        belt(board, 1, 0, Heading.EAST);
+        belt(board, 2, 0, Heading.EAST);
+        belt(board, 3, 0, Heading.EAST);
+        belt(board, 4, 0, Heading.EAST);
+        belt(board, 5, 0, Heading.EAST);
+        belt(board, 6, 0, Heading.EAST);
+
+        // Southbound belt on column 7 (after the express)
+        belt(board, 7, 1, Heading.SOUTH);
+        belt(board, 7, 2, Heading.SOUTH);
+
+        // Wall corridor segmenting the middle
+        wall(board, 2, 4, Heading.NORTH);
+        wall(board, 3, 4, Heading.NORTH);
+        wall(board, 4, 4, Heading.NORTH);
+        wall(board, 5, 4, Heading.NORTH);
+        // Gap at x = 6 lets players pass through row 3/4
+
+        // Lower half walls
+        wall(board, 2, 6, Heading.EAST);
+        wall(board, 5, 6, Heading.WEST);
+        wall(board, 4, 6, Heading.SOUTH);
+
+        // Short belt pair pushing WEST on bottom row
+        belt(board, 6, 7, Heading.WEST);
+        belt(board, 5, 7, Heading.WEST);
+
+        // Four checkpoints forming a figure-eight route
+        checkpoint(board, 7, 3, 1, false);
+        checkpoint(board, 1, 5, 2, false);
+        checkpoint(board, 6, 6, 3, false);
+        checkpoint(board, 0, 7, 4, true);
+    }
+
+    private void wall(Board board, int x, int y, Heading heading) {
+        Space space = board.getSpace(x, y);
+        if (space != null) {
+            space.getWalls().add(heading);
+        }
+    }
+
+    private void belt(Board board, int x, int y, Heading heading) {
+        Space space = board.getSpace(x, y);
+        if (space == null) return;
+        ConveyorBelt belt = new ConveyorBelt();
+        belt.setHeading(heading);
+        space.getActions().add(belt);
+    }
+
+    private void checkpoint(Board board, int x, int y, int number, boolean last) {
+        Space space = board.getSpace(x, y);
+        if (space == null) return;
+        Checkpoint cp = new Checkpoint(number);
+        cp.setLast(last);
+        space.getActions().add(cp);
     }
 
     // TODO DONE A6b: add a method that returns a list (of type List<String>)
@@ -137,8 +206,10 @@ public class BoardFactory {
     //
 
     /**
+     * Returns the names of all available boards. Each name in the returned
+     * list can be passed to {@link #createBoard(String)} to produce a Board.
      *
-     * @return names of boards
+     * @return the names of all available boards
      */
     public List<String> getBoardNames() {
         return this.boardNames;

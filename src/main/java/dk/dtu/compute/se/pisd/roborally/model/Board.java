@@ -179,14 +179,14 @@ public class Board extends Subject {
     }
 
     /**
-     * Returns the neighbour of the given space of the board in the given heading.
-     * The neighbour is returned only, if it can be reached from the given space
+     * Returns the neighbor of the given space of the board in the given heading.
+     * The neighbor is returned only, if it can be reached from the given space
      * (no walls or obstacles in either of the involved spaces); otherwise,
-     * null will be returned (this needs to be implemented for Assignment 6c).
+     * null will be returned.
      *
-     * @param space the space for which the neighbour should be computed
-     * @param heading the heading of the neighbour
-     * @return the space in the given direction; null if there is no (reachable) neighbour
+     * @param space the space for which the neighbor should be computed
+     * @param heading the heading of the neighbor
+     * @return the space in the given direction; null if there is no (reachable) neighbor
      */
     public Space getNeighbour(@NotNull Space space, @NotNull Heading heading) {
         // TODO DONE A6c: This implementation needs to be adjusted so that walls on
@@ -234,19 +234,37 @@ public class Board extends Subject {
         return "Phase =" + phase + ", Player = " + getCurrentPlayer().getName() + ", MoveCounter = " + this.moveCounter;
     }
 
+    /**
+     * @return the total number of moves made on this board since it was created
+     */
     public int getMoveCounter() {
         return moveCounter;
     }
 
+    /**
+     * Sets the move counter and notifies observers so the status line updates.
+     *
+     * @param moveCounter the new move counter value
+     */
     public void setMoveCounter(int moveCounter) {
         this.moveCounter = moveCounter;
         notifyChange();
     }
 
+    /**
+     * @return the player who has won the game, or {@code null} if the game
+     *         has not yet ended
+     */
     public Player getWinner() {
         return winner;
     }
 
+    /**
+     * Marks the given player as the winner and notifies observers. Typically
+     * called together with setting the phase to {@link Phase#FINISHED}.
+     *
+     * @param winner the player who has collected all checkpoints in order
+     */
     public void setWinner(Player winner) {
         if (this.winner != winner) {
             this.winner = winner;

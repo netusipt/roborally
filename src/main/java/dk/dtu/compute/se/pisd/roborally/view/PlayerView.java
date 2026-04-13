@@ -147,6 +147,17 @@ public class PlayerView extends Tab implements ViewObserver {
         update(player);
     }
 
+    /**
+     * Refreshes this player's tab. Reacts to two subjects:
+     * <ul>
+     *   <li>the {@link Player} itself — updates the checkpoint counter label
+     *       whenever the player collects a checkpoint;</li>
+     *   <li>the {@link dk.dtu.compute.se.pisd.roborally.model.Board} — refreshes
+     *       card borders to reflect the current register, toggles the action
+     *       buttons based on the phase, and shows the option buttons for an
+     *       interactive command card during {@link Phase#PLAYER_INTERACTION}.</li>
+     * </ul>
+     */
     @Override
     public void updateView(Subject subject) {
         if (subject == player) {
